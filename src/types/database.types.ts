@@ -47,7 +47,10 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: { create_hostel: { Args: { hostel_name: string; hostel_address?: string; hostel_phone?: string }; Returns: string } };
+    Functions: {
+      create_hostel: { Args: { hostel_name: string; hostel_address?: string; hostel_phone?: string }; Returns: string };
+      join_hostel_with_code: { Args: { p_code: string }; Returns: string };
+    };
     Enums: {
       member_role: 'owner' | 'manager' | 'accountant' | 'resident';
       member_status: 'active' | 'invited' | 'suspended';
