@@ -1,0 +1,10 @@
+{
+  "name": "HMS Pro — Hostel Management",
+  "short_name": "HMS Pro",
+  "description": "Secure hostel and mess management workspace",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#101828",
+  "icons": [{"src":"/hms-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

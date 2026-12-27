@@ -1,23 +1,15 @@
 {
   "name": "hms-pro",
   "private": true,
-  "version": "1.2.1",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b --pretty",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "build:android": "npm run build && cap sync android",
-    "android:open": "cap open android"
+    "typecheck": "tsc -b --pretty"
   },
   "dependencies": {
-    "@capacitor/app": "^7.1.2",
-    "@capacitor/browser": "^7.0.5",
-    "@capacitor/core": "^7.4.3",
-    "@capacitor/status-bar": "^7.0.6",
     "@supabase/supabase-js": "2.57.4",
     "lucide-react": "0.468.0",
     "react": "19.0.0",
@@ -25,13 +17,10 @@
     "recharts": "2.15.0"
   },
   "devDependencies": {
-    "@capacitor/android": "^7.4.3",
-    "@capacitor/cli": "^7.4.3",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
     "@vitejs/plugin-react": "4.3.4",
     "typescript": "5.7.2",
-    "vite": "^6.4.6",
-    "vitest": "^5.1.1"
+    "vite": "^6.4.6"
   }
 }

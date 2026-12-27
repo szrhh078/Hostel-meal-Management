@@ -1,82 +1,32 @@
-import { useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Circle, ChevronLeft, ChevronRight, Info, LoaderCircle } from 'lucide-react';
-import type { MealEntry, Resident } from '../types';
-import { addDays, monthBounds, todayISO } from '../lib/period';
-import { mealCount } from '../lib/mealMath';
-
-type Slot = 'breakfast' | 'lunch' | 'dinner';
-export type MealSave = { residentId: string; date: string; breakfast: boolean; lunch: boolean; dinner: boolean };
-type Props = { period: string; meals: MealEntry[]; residents: Resident[]; canEdit: boolean; onSave: (rows: MealSave[]) => Promise<void> };
-const SLOTS: Slot[] = ['breakfast', 'lunch', 'dinner'];
-
-export default function Meals({ period, meals, residents, canEdit, onSave }: Props) {
-  const { start, end } = monthBounds(period);
-  const today = todayISO();
-  const maxDate = end < today ? end : today;           // no future entries
-  const initial = today >= start && today <= end ? today : maxDate;
-  const [picked, setPicked] = useState(initial);
-  const date = picked >= start && picked <= maxDate ? picked : initial; // stay inside the loaded month
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState('');
-
-  const active = useMemo(() => residents.filter(r => r.status !== 'Inactive'), [residents]);
-  const dayMeals = meals.filter(m => m.date === date);
-  const rows = active.map(r => dayMeals.find(m => m.residentId === r.id) ?? { id: `new-${r.id}`, resident: r.name, residentId: r.id, date, breakfast: false, lunch: false, dinner: false });
-  const total = dayMeals.reduce((s, m) => s + mealCount(m), 0);
-
-  const run = async (key: string, payload: MealSave[]) => {
-    setBusy(key); setError('');
-    try { await onSave(payload); } catch (e) { setError(e instanceof Error ? e.message : 'Could not save meal entry.'); } finally { setBusy(null); }
-  };
-  const toggle = (m: MealEntry, slot: Slot) => run(`${m.residentId}-${slot}`, [{ residentId: m.residentId!, date, breakfast: m.breakfast, lunch: m.lunch, dinner: m.dinner, [slot]: !m[slot] }]);
-  const markAll = (slot: Slot | 'all', value: boolean) => run(`bulk-${slot}`, rows.map(m => ({
-    residentId: m.residentId!, date,
-    breakfast: slot === 'breakfast' || slot === 'all' ? value : m.breakfast,
-    lunch: slot === 'lunch' || slot === 'all' ? value : m.lunch,
-    dinner: slot === 'dinner' || slot === 'all' ? value : m.dinner,
-  })));
-
-  return (
-    <div className="page-content">
-      <div className="page-title-row">
-        <div><h2>Meal management</h2><p className="muted">Record who ate which meal. Entries feed the monthly meal rate.</p></div>
-        <div className="date-stepper">
-          <button className="outline-button" aria-label="Previous day" disabled={date <= start} onClick={() => setPicked(addDays(date, -1))}><ChevronLeft size={15} /></button>
-          <label className="outline-button"><CalendarDays size={15} /><input type="date" min={start} max={maxDate} value={date} onChange={e => e.target.value && setPicked(e.target.value)} aria-label="Meal date" /></label>
-          <button className="outline-button" aria-label="Next day" disabled={date >= maxDate} onClick={() => setPicked(addDays(date, 1))}><ChevronRight size={15} /></button>
-        </div>
-      </div>
-      <div className="meal-stats">
-        <div className="panel mini-summary"><span>Residents</span><strong>{active.length}</strong></div>
-        <div className="panel mini-summary"><span>Meals on this day</span><strong>{total}</strong></div>
-        <div className="panel mini-summary"><span>Average per resident</span><strong>{(total / (active.length || 1)).toFixed(1)}</strong></div>
-      </div>
-      {error && <div className="auth-message error" role="alert">{error}</div>}
-      <div className="panel table-panel">
-        <div className="table-toolbar">
-          <div className="table-count"><strong>{date === today ? "Today's" : 'Daily'} meal register</strong><span>{dayMeals.length} saved records</span></div>
-          {canEdit && <div className="table-tools">
-            {SLOTS.map(s => <button key={s} className="outline-button" disabled={busy !== null || !rows.length} onClick={() => void markAll(s, true)}>All {s}</button>)}
-            <button className="outline-button" disabled={busy !== null || !rows.length} onClick={() => void markAll('all', false)}>Clear day</button>
-          </div>}
-        </div>
-        <div className="table-scroll">
-          <table>
-            <thead><tr><th>RESIDENT</th><th>BREAKFAST</th><th>LUNCH</th><th>DINNER</th><th>TOTAL</th></tr></thead>
-            <tbody>{rows.map(m => (
-              <tr key={m.residentId}>
-                <td><strong>{m.resident}</strong></td>
-                {SLOTS.map(slot => (
-                  <td key={slot}><button className={m[slot] ? 'meal-yes meal-toggle' : 'meal-no meal-toggle'} aria-pressed={m[slot]} disabled={busy !== null || !canEdit} onClick={() => void toggle(m, slot)}>
-                    {busy === `${m.residentId}-${slot}` || busy === `bulk-${slot}` || busy === 'bulk-all' ? <LoaderCircle size={15} className="spin" /> : m[slot] ? <><CheckCircle2 size={15} /> Served</> : <><Circle size={15} /> Not served</>}
-                  </button></td>))}
-                <td><strong>{mealCount(m)} / 3</strong></td>
-              </tr>))}</tbody>
-          </table>
-          {rows.length === 0 && <div className="empty-state">Add residents before recording meals.</div>}
-        </div>
-      </div>
-      <div className="info-banner"><Info size={17} /><span>One record per resident per day. Past days in the selected month can be corrected; the meal rate in Settlement updates instantly.</span></div>
-    </div>
-  );
+import {useMemo,useState} from 'react';
+import {CalendarDays,CheckCircle2,Circle,Info,LoaderCircle,ChevronLeft,ChevronRight,CalendarCheck2} from 'lucide-react';
+import type {MealEntry,Resident} from '../types';
+type Props={meals:MealEntry[];residents:Resident[];onSave:(meal:{residentId:string;date:string;breakfast:boolean;lunch:boolean;dinner:boolean})=>Promise<void>};
+const localDate=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+const shiftDate=(value:string,days:number)=>{const d=new Date(`${value}T12:00:00`);d.setDate(d.getDate()+days);return localDate(d)};
+const prettyDate=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'long',year:'numeric'});
+export default function Meals({meals,residents,onSave}:Props){
+ const [selectedDate,setSelectedDate]=useState(localDate());
+ const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState('');
+ const selectedMeals=useMemo(()=>meals.filter(m=>m.date===selectedDate),[meals,selectedDate]);
+ const rows=residents.map(r=>selectedMeals.find(m=>m.residentId===r.id)||{id:`new-${r.id}`,resident:r.name,residentId:r.id,date:selectedDate,breakfast:false,lunch:false,dinner:false});
+ const total=selectedMeals.reduce((s,m)=>s+Number(m.breakfast)+Number(m.lunch)+Number(m.dinner),0),today=localDate();
+ const toggle=async(m:MealEntry,key:'breakfast'|'lunch'|'dinner')=>{if(!m.residentId)return;setBusy(`${m.residentId}-${key}`);setError('');try{await onSave({residentId:m.residentId,date:selectedDate,breakfast:key==='breakfast'?!m.breakfast:m.breakfast,lunch:key==='lunch'?!m.lunch:m.lunch,dinner:key==='dinner'?!m.dinner:m.dinner})}catch(e){setError(e instanceof Error?e.message:'Could not save meal entry.')}finally{setBusy(null)}};
+ return <div className="page-content">
+  <div className="page-title-row meal-page-heading"><div><div className="eyebrow-label">HOSTEL OPERATIONS</div><h2>Meal management</h2><p className="muted">Track daily attendance and keep every meal record organised.</p></div>
+   <div className="meal-date-control"><button type="button" className="date-nav-button" aria-label="Previous day" onClick={()=>setSelectedDate(v=>shiftDate(v,-1))}><ChevronLeft size={18}/></button>
+    <label className="meal-date-input"><CalendarDays size={17}/><span>{prettyDate(selectedDate)}</span><input aria-label="Choose meal date" type="date" value={selectedDate} max={today} onChange={e=>e.target.value&&setSelectedDate(e.target.value)}/></label>
+    <button type="button" className="date-nav-button" aria-label="Next day" disabled={selectedDate>=today} onClick={()=>setSelectedDate(v=>shiftDate(v,1))}><ChevronRight size={18}/></button><button type="button" className="today-button" onClick={()=>setSelectedDate(today)}><CalendarCheck2 size={15}/> Today</button>
+   </div>
+  </div>
+  <div className="meal-stats"><div className="panel mini-summary"><span>Registered residents</span><strong>{residents.length}</strong><small>Active hostel list</small></div><div className="panel mini-summary"><span>Meals served</span><strong>{total}</strong><small>{selectedMeals.length} resident records</small></div><div className="panel mini-summary"><span>Average per resident</span><strong>{(total/(residents.length||1)).toFixed(1)}</strong><small>Out of 3 meals</small></div></div>
+  {error&&<div className="auth-message error">{error}</div>}
+  <div className="panel table-panel meal-register-panel"><div className="table-toolbar"><div className="table-count"><strong>Daily meal register</strong><span>{prettyDate(selectedDate)} · {selectedMeals.length} saved</span></div><span className="status-pill active">Live register</span></div>
+   <div className="table-scroll"><table><thead><tr><th>RESIDENT</th><th>BREAKFAST</th><th>LUNCH</th><th>DINNER</th><th>DAILY TOTAL</th></tr></thead><tbody>{rows.map(m=><tr key={m.residentId}><td><div className="resident-cell"><div className="resident-avatar">{m.resident.split(' ').map(x=>x[0]).slice(0,2).join('')}</div><strong>{m.resident}</strong></div></td>
+    {(['breakfast','lunch','dinner'] as const).map(key=><td key={key}><button type="button" className={m[key]?'meal-yes meal-toggle':'meal-no meal-toggle'} disabled={busy!==null||selectedDate>today} onClick={()=>void toggle(m,key)}>{busy===`${m.residentId}-${key}`?<LoaderCircle size={15} className="spin"/>:m[key]?<><CheckCircle2 size={15}/> Served</>:<><Circle size={15}/> Not served</>}</button></td>)}
+    <td><span className="meal-total-pill">{Number(m.breakfast)+Number(m.lunch)+Number(m.dinner)} <small>/ 3</small></span></td></tr>)}</tbody></table>{rows.length===0&&<div className="empty-state">Add residents before recording meals.</div>}</div>
+   {selectedDate>today&&<div className="info-banner"><Info size={16}/><span>Future dates are view-only. Meal attendance can be recorded up to today.</span></div>}
+   <div className="meal-register-footer"><span>Changes save automatically to your hostel database.</span><span>{rows.filter(r=>r.breakfast||r.lunch||r.dinner).length} residents have at least one meal</span></div>
+  </div>
+ </div>
 }

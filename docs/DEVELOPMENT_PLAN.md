@@ -23,7 +23,7 @@ A multi-tenant hostel and mess management system. Every hostel is a tenant. User
 - Daily meal entry and editing
 - Transaction ledger and audit events
 
-## Phase 4 — Financial calculations  ✅ meal rate, statements, advances & exports shipped (period close pending)
+## Phase 4 — Financial calculations
 - Monthly totals and resident balances
 - Meal rate from approved shared kitchen expenses / total meals
 - Clear rules for deposits, refunds, carry-forward balances, and corrections

@@ -10,5 +10,3 @@ export type Transaction = {
 };
 export type MealEntry = { id: string; resident: string; residentId?: string; date: string; breakfast: boolean; lunch: boolean; dinner: boolean; };
 export type InventoryItem = { id:string; name:string; category:string; quantity:number; unit:string; reorderLevel:number; };
-export type BazarEntry = { id: string; date: string; item: string; category: string; quantity: number; unit: string; amount: number; purchasedBy: string; notes: string; recordedAt?: string };
-export type MealAdvance = { id: string; residentId: string; resident: string; date: string; amount: number; method: string; reference: string; notes: string; recordedAt?: string };

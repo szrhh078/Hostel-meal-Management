@@ -12,32 +12,11 @@ A responsive React + TypeScript + Vite application backed by Supabase Auth and P
 - Persistent light/dark theme preference.
 - Residents: live list, search, add, edit, delete, room assignment and full-room validation.
 - Rooms: live occupancy, create, edit, delete and capacity constraints in the UI.
-- Meals: daily per-resident register with date stepper, bulk "all breakfast/lunch/dinner" actions and month navigation.
-- Daily bazar ledger (food purchases) with categories, filters and CSV export.
-- Meal advances ledger (bKash / Nagad / cash / bank) credited against each resident's charge.
-- Meal settlement: automatic meal rate, per-resident statements, totals due/credit, CSV export and print-ready statement.
-- Daily-cost analytics: daily average, month-end projection, food vs living split, category breakdown, configurable currency.
+- Meals: daily per-resident breakfast/lunch/dinner register saved with one record per resident/date.
 - Finance: income/expense ledger with create, edit, delete and live totals.
 - Inventory: item register with quantity, unit, reorder threshold, create, edit and delete.
 - Overview uses live resident, room and transaction data; empty states are shown instead of fake demo figures.
 - Responsive desktop/mobile navigation, keyboard focus states, polished typography and form feedback.
-
-
-## Changelog — v1.2.0
-
-**Fixed**
-- Bazar, Advances and Settlement pages were in the menu but never rendered, so their buttons did nothing. `App.tsx` now loads and saves bazar and advance records and renders all three pages.
-- Meals date picker, previous/next-day buttons and the meal "Served" buttons now work: the month, role and bulk-save handlers they depend on were missing.
-- Top bar month picker works on Overview, Meals, Bazar, Advances and Settlement.
-- Overview shows the live meal rate from the settlement engine.
-- Finance "Add transaction" no longer defaults to yesterday's date in Bangladesh before 6 AM (it used UTC; it now uses the local date).
-- Removed the misleading "vs last month" text from Overview cards.
-- `npm run typecheck` is clean again (it had 3 errors).
-
-**Added**
-- Live date and time in the top bar, a time-of-day greeting on Overview, and a "Date & time" column showing when each bazar purchase and advance payment was recorded.
-- Modals close with Esc and focus the first field.
-- New visual theme (`src/theme-pro.css`): bottle-green and turmeric palette, larger readable type, pill-style meal buttons, refined light and dark modes, responsive layout.
 
 ## Requirements
 
@@ -51,8 +30,12 @@ A responsive React + TypeScript + Vite application backed by Supabase Auth and P
 npm install
 ```
 
-Copy `.env.example` to `.env.local` and set (use your own project values):
+Copy `.env.example` to `.env.local` and set:
 
+```env
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your_key
+```
 
 Never put a Supabase secret/service-role key in a browser app.
 
@@ -86,52 +69,42 @@ The app calls `supabase.auth.signInWithOAuth({ provider: 'google' })`. OAuth wil
 
 The initial schema includes `hostels`, `hostel_members`, `rooms`, `residents`, `meal_entries`, and `transactions`, with role-based RLS. Do not run obsolete draft SQL from older ZIPs against the live project.
 
-## Meal costing rule
+## Verification and production notes
 
-For a selected billing month: **meal rate = daily bazar (food) cost ÷ total meals served** (breakfast + lunch + dinner).
-**Resident charge = resident meals × meal rate.** Advances are credited: **balance = advances − charge** (negative = owes, positive = credit).
-Rent, utilities and other living costs live in Finance and are never part of the meal-rate numerator. The logic is a pure, unit-tested module: `src/lib/mealMath.ts`.
+The TypeScript/TSX source was syntax-transpiled successfully. A full `npm run build` could not be completed in the authoring environment because dependency installation timed out; run it locally after `npm install` and share any error output for correction.
 
-## Scripts
+Before public launch, test signup/login/OAuth, password recovery, multi-user hostel isolation, resident/room capacity edge cases, and database permissions with separate test accounts. Supabase's security advisor currently flags the intentionally callable `create_hostel` SECURITY DEFINER RPC and recommends enabling leaked-password protection. The RPC is required for atomic first-hostel creation; leaked-password protection can be enabled in Supabase Auth settings.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Vite dev server |
-| `npm run typecheck` | Strict TypeScript check |
-| `npm test` | Run the Vitest unit suite (meal-rate engine, date helpers, CSV safety) |
-| `npm run build` | Typecheck + production build |
+Features not included yet: invitation links/member administration, profile photo upload, meal history and monthly meal-rate calculation, exports, audit log, and full automated end-to-end test suite.
 
-## Quality
+## Recent updates
+- Added a contrast-focused Manrope / Plus Jakarta Sans typography system for light and dark themes.
+- Added a Forgot password email flow using Supabase Auth `resetPasswordForEmail`.
+- Added database migration `supabase/meal_management_migration.sql` for daily bazar purchases and resident meal advance payments. The migration has already been applied to the connected Supabase project.
 
-- Strict TypeScript, typed Supabase client, row-level security on every table, role checks in the UI that mirror database policies.
-- 15 unit tests cover rate calculation, advances/balances, empty months, period boundaries, projections, leap years and CSV formula-injection.
-- Manual QA scenarios and a multi-tenant RLS test matrix are in `docs/TEST_PLAN.md`.
+Meal costing rule: for a selected billing period, meal rate = eligible daily-bazar food cost / total meals served (breakfast + lunch + dinner). Resident meal charge = resident meals consumed × meal rate. Advance payments are credited against that charge. Living/rent/utility costs must remain separate from food/bazar expenses and must not be included in the meal-rate numerator. The daily bazar and advance tables are backend foundations; their full user-interface workflow and period close/settlement still require implementation and testing.
 
-## Roadmap
 
-Invitation links / member administration, period close with locked entries, carry-forward balances between months, profile photos, audit log, automated end-to-end tests (Playwright).
-=======
-# HMS Pro – Smart Hostel & Mess Meal Management System
+### Meal date selector update
+The meal register supports selecting previous dates and navigating day-by-day. Meal history is loaded for the active hostel so older dates can be viewed. Future dates are view-only. Date defaults use the browser's local calendar date to avoid UTC date shifts.
 
-**Manage Your Meals. Track Your Expenses. Stay Financially Organized.**
+## Advanced HMS Pro build (December 2026)
 
-HMS Pro is a smart, reliable, and user-friendly web application designed especially for bachelor students, hostel residents, and people living in shared mess accommodations.
+This source package adds an Advanced Operations Hub with:
 
-Managing daily meal expenses, grocery costs, and monthly bills among multiple residents can be complicated. HMS Pro simplifies this entire process through an organized digital platform.
+- Four-digit hostel join-code generation (owner-only UI) and authenticated join-by-code flow.
+- Resident personal dashboard, hostel daily bazar visibility, guest-meal recording, meal-off requests, and real-time hostel chat.
+- Manager/accountant/owner operational sections for bazar, advances, cash ledger, separate living expenses, monthly meal settlement, and member-role management.
+- Monthly meal-rate calculation helpers: eligible food bazar total divided by personal meals plus guest meals.
+- Automatic cash-ledger entries for bazar purchases and meal advances, plus a cash balance view.
+- Database audit triggers for meal, bazar, finance, and living-expense changes.
+- PWA manifest, app icon, and static-asset/offline shell caching.
+- Encrypted per-hostel Google Drive backup Edge Function source and setup instructions.
 
-### Key Features
+### Important deployment status
 
-- **Daily Meal Management:** Track daily breakfast, lunch, and dinner consumption.
-- **Automatic Meal Rate Calculation:** Calculate the daily meal rate based on total expenses and meal consumption.
-- **Expense Tracking:** Record grocery purchases, food expenses, and other shared costs.
-- **Individual Cost Breakdown:** Monitor each member's personal expenses, meal consumption, and outstanding balance.
-- **Monthly Financial Reports:** Generate detailed monthly expense summaries and financial statements.
-- **PDF Bill Generation:** Download professional monthly bills and individual financial reports in PDF format.
-- **Member Management:** Manage mess members, contributions, payments, and balances.
-- **Financial Transparency:** Keep every transaction organized so members can understand exactly where their money goes.
+The connected Supabase project was found in `INACTIVE` (paused) status during this build. Therefore, the advanced SQL migration was included in the ZIP but **not applied** to the live database. The Edge Function was also not deployed, Google Drive credentials were not configured, and no daily schedule was created.
 
-### Our Mission
+`npm install` could not complete in the build environment because the package registry request timed out and the dependency cache was empty. TS/TSX syntax transpilation and the meal calculation helper were checked, but a full TypeScript typecheck and production Vite build could not be completed here. Follow `docs/ADVANCED_SETUP.md` before deployment.
 
-Our mission is to make bachelor life and shared accommodation management easier by replacing complicated manual calculations and paper-based accounting with a smarter, more transparent, and reliable digital solution.
-
-**HMS Pro – Making Bachelor Life Financially Smarter!**
+The monthly report currently uses browser Print / Save as PDF. Full branded multi-page resident statements, push notification delivery and cutoff enforcement, custom per-resident living-cost allocation, a complete restore workflow, and production rate limiting still require further implementation and testing. Do not treat this package as production-ready until those items and role-by-role RLS tests are completed.
