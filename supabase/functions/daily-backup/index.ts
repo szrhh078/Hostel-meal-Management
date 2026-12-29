@@ -2,7 +2,7 @@
 // Deploy only after setting secrets in docs/ADVANCED_SETUP.md.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-backup-secret' };
-const tables = ['hostels','hostel_members','rooms','residents','meal_entries','transactions','inventory_items','daily_bazar','meal_advances','guest_meals','meal_off_requests','hostel_messages','app_notifications','living_expenses','cash_ledger'];
+const tables = ['hostels','hostel_members','rooms','residents','meal_entries','transactions','inventory_items','daily_bazar','meal_advances','guest_meals','meal_off_requests','hostel_messages','app_notifications','living_expenses','cash_ledger','hostel_join_codes','due_reminders','bazar_price_history','resident_wallet_entries','resident_qr_tokens','qr_attendance_scans','marketplace_listings','maintenance_requests','emergency_fund_entries','audit_logs','backup_runs'];
 const b64=(bytes:Uint8Array)=>{let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)};
 async function encryptBackup(plain:string,keyB64:string){
  const raw=Uint8Array.from(atob(keyB64),c=>c.charCodeAt(0));if(raw.length!==32)throw new Error('BACKUP_ENCRYPTION_KEY must decode to exactly 32 bytes');

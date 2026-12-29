@@ -1,11 +1,11 @@
 import {useMemo,useState} from 'react';
-import {CalendarDays,CheckCircle2,Circle,Info,LoaderCircle,ChevronLeft,ChevronRight,CalendarCheck2} from 'lucide-react';
+import {CalendarDays,CheckCircle2,Circle,Info,LoaderCircle,ChevronLeft,ChevronRight,CalendarCheck2,ShoppingBasket,CreditCard} from 'lucide-react';
 import type {MealEntry,Resident} from '../types';
-type Props={meals:MealEntry[];residents:Resident[];onSave:(meal:{residentId:string;date:string;breakfast:boolean;lunch:boolean;dinner:boolean})=>Promise<void>};
+type Props={meals:MealEntry[];residents:Resident[];onSave:(meal:{residentId:string;date:string;breakfast:boolean;lunch:boolean;dinner:boolean})=>Promise<void>;onNavigate:(page:'Bazar Expenses'|'Meal Advances')=>void};
 const localDate=(date=new Date())=>`${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const shiftDate=(value:string,days:number)=>{const d=new Date(`${value}T12:00:00`);d.setDate(d.getDate()+days);return localDate(d)};
 const prettyDate=(value:string)=>new Date(`${value}T12:00:00`).toLocaleDateString('en-GB',{weekday:'short',day:'2-digit',month:'long',year:'numeric'});
-export default function Meals({meals,residents,onSave}:Props){
+export default function Meals({meals,residents,onSave,onNavigate}:Props){
  const [selectedDate,setSelectedDate]=useState(localDate());
  const [busy,setBusy]=useState<string|null>(null);const [error,setError]=useState('');
  const selectedMeals=useMemo(()=>meals.filter(m=>m.date===selectedDate),[meals,selectedDate]);
@@ -19,6 +19,7 @@ export default function Meals({meals,residents,onSave}:Props){
     <button type="button" className="date-nav-button" aria-label="Next day" disabled={selectedDate>=today} onClick={()=>setSelectedDate(v=>shiftDate(v,1))}><ChevronRight size={18}/></button><button type="button" className="today-button" onClick={()=>setSelectedDate(today)}><CalendarCheck2 size={15}/> Today</button>
    </div>
   </div>
+  <div className="meal-quick-actions"><button type="button" className="outline-button" onClick={()=>onNavigate('Bazar Expenses')}><ShoppingBasket size={16}/> Bazar expenses</button><button type="button" className="outline-button" onClick={()=>onNavigate('Meal Advances')}><CreditCard size={16}/> Advance payments</button></div>
   <div className="meal-stats"><div className="panel mini-summary"><span>Registered residents</span><strong>{residents.length}</strong><small>Active hostel list</small></div><div className="panel mini-summary"><span>Meals served</span><strong>{total}</strong><small>{selectedMeals.length} resident records</small></div><div className="panel mini-summary"><span>Average per resident</span><strong>{(total/(residents.length||1)).toFixed(1)}</strong><small>Out of 3 meals</small></div></div>
   {error&&<div className="auth-message error">{error}</div>}
   <div className="panel table-panel meal-register-panel"><div className="table-toolbar"><div className="table-count"><strong>Daily meal register</strong><span>{prettyDate(selectedDate)} · {selectedMeals.length} saved</span></div><span className="status-pill active">Live register</span></div>

@@ -3,6 +3,6 @@
 -- meal_entries and transactions, with RLS and role helper functions.
 -- Additional migration deployed: inventory_items with 4 RLS policies,
 -- one meal entry per resident per day, and unique room codes per hostel.
--- Project ref: jgoshzbxszpslwqbxine
+-- Project ref: configure for the target Supabase environment
 -- Do not run old Phase 1 draft schema against this project.
 -- Canonical schema/migrations are maintained in Supabase Dashboard > Database > Migrations.

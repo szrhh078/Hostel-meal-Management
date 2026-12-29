@@ -47,10 +47,7 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: {
-      create_hostel: { Args: { hostel_name: string; hostel_address?: string; hostel_phone?: string }; Returns: string };
-      join_hostel_with_code: { Args: { p_code: string }; Returns: string };
-    };
+    Functions: { create_hostel: { Args: { hostel_name: string; hostel_address?: string; hostel_phone?: string }; Returns: string }; join_hostel_with_code: { Args: { p_code: string }; Returns: string }; create_resident_qr_token: { Args: { p_hostel_id: string; p_resident_id: string }; Returns: string }; record_meal_qr_attendance: { Args: { p_token: string; p_meal_type: string; p_meal_date?: string }; Returns: Json } };
     Enums: {
       member_role: 'owner' | 'manager' | 'accountant' | 'resident';
       member_status: 'active' | 'invited' | 'suspended';

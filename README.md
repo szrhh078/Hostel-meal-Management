@@ -92,7 +92,7 @@ The meal register supports selecting previous dates and navigating day-by-day. M
 
 This source package adds an Advanced Operations Hub with:
 
-- Four-digit hostel join-code generation (owner-only UI) and authenticated join-by-code flow.
+- Four-digit hostel join-code generation for owners/managers and a first-login Join as member flow; optional signup-code redemption supports email-confirmation mode.
 - Resident personal dashboard, hostel daily bazar visibility, guest-meal recording, meal-off requests, and real-time hostel chat.
 - Manager/accountant/owner operational sections for bazar, advances, cash ledger, separate living expenses, monthly meal settlement, and member-role management.
 - Monthly meal-rate calculation helpers: eligible food bazar total divided by personal meals plus guest meals.
@@ -103,8 +103,71 @@ This source package adds an Advanced Operations Hub with:
 
 ### Important deployment status
 
-The connected Supabase project was found in `INACTIVE` (paused) status during this build. Therefore, the advanced SQL migration was included in the ZIP but **not applied** to the live database. The Edge Function was also not deployed, Google Drive credentials were not configured, and no daily schedule was created.
+Historical note: the project was paused when the first Advanced Operations package was assembled. On 29 December 2026, the Supabase project was confirmed active and additive runtime repair migrations were applied directly. Live join-code, Operations, Smart Tools, Realtime membership, and daily due-notification database objects are now installed. The authenticated `generate-qr`, `ai-assistant`, and `translate` Edge Functions are deployed. The encrypted Google Drive backup function is still source-only and has not been deployed or scheduled.
 
-`npm install` could not complete in the build environment because the package registry request timed out and the dependency cache was empty. TS/TSX syntax transpilation and the meal calculation helper were checked, but a full TypeScript typecheck and production Vite build could not be completed here. Follow `docs/ADVANCED_SETUP.md` before deployment.
+The current Smart Suite source passes the TypeScript project check (`node node_modules/typescript/bin/tsc -b --pretty`). A full Vite production build could not be verified in the authoring container because its copied dependency folder lacks Rollup's Linux optional binary. Run `npm ci && npm run build` locally or let Cloudflare Pages install from the lockfile before deployment.
 
 The monthly report currently uses browser Print / Save as PDF. Full branded multi-page resident statements, push notification delivery and cutoff enforcement, custom per-resident living-cost allocation, a complete restore workflow, and production rate limiting still require further implementation and testing. Do not treat this package as production-ready until those items and role-by-role RLS tests are completed.
+
+## Smart Suite additions (December 2026)
+
+The Smart Tools area adds the following hostel-scoped workflows. The Smart Tools tables and helper RPCs were installed through additive live migrations. The three authenticated Edge Functions are deployed. Current feature boundaries:
+
+- **Meal Predictor:** 30-day average meal attendance and food-bazar cost projection, calculated from existing daily records.
+- **Due Reminders:** Resident-specific payment reminders and a scheduled server-side notification function.
+- **Bazar Price Intelligence:** Item/unit price history recorded automatically from daily bazar purchases.
+- **Resident Wallet:** A resident-scoped accounting ledger for credits and debits. This is not stored money, a bank account, or payment processing.
+- **QR Meal Attendance:** Random resident QR tokens stored as hashes, QR rendering through a server-side function, and staff-only attendance scanning into `meal_entries`.
+- **Hostel Marketplace:** Internal listing and status management for resident items.
+- **Maintenance Requests:** Resident issue submission and manager status tracking.
+- **AI Financial Assistant:** Sends only aggregate financial/meal metrics and the user's question to the configured server-side AI provider.
+- **Emergency Fund:** Separate contribution/withdrawal ledger; withdrawals remain pending until an owner or manager approves them.
+- **Multi-Hostel Workspaces:** Switch between active memberships and create another separate hostel workspace using the existing secure `create_hostel` RPC.
+- **English ↔ বাংলা:** Persistent application language toggle for shared navigation/Smart Tools labels, plus a general text translator.
+
+### Repair member invitation and resident account linking
+
+After confirming `advanced_platform_migration.sql` is applied, apply `supabase/member_onboarding_fix.sql`. It replaces the join RPC so an existing resident profile with the exact same email is linked to the new member account instead of creating a duplicate.
+
+### Apply the Smart Features database migration
+
+Only after the existing base, meal-management and advanced platform migrations are confirmed in the live database:
+
+1. Review `supabase/smart_features_migration.sql`.
+2. Apply it once through a versioned Supabase migration.
+3. Test with separate owner, manager, accountant and resident accounts.
+4. Verify residents can see only their own reminders/wallet/maintenance items and cannot approve emergency-fund withdrawals or scan meal QR codes.
+
+Do not apply this migration to an empty database without first applying the project's original schema and required earlier migrations. Do not reset the database.
+
+### Deploy the new Edge Functions
+
+Deploy these functions from the linked Supabase project:
+
+- `translate` — requires `GOOGLE_TRANSLATE_API_KEY`.
+- `ai-assistant` — requires `OPENAI_API_KEY`; optionally set `OPENAI_MODEL`.
+- `generate-qr` — renders QR code images server-side; it does not require an API key.
+- `daily-reminders` — requires `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `DAILY_REMINDERS_SECRET`.
+
+All provider secrets must be stored as Supabase Edge Function secrets. Never put Google, OpenAI, service-role, or cron secrets in `VITE_` variables or browser code.
+
+`daily-reminders` has JWT verification disabled in `supabase/config.toml` because it is intended for a trusted scheduler. Protect every scheduled request with the `x-reminders-secret` header. Schedule it once daily and check function logs plus the `app_notifications` table after the first run.
+
+### Translation and AI privacy
+
+The translator sends the entered text to Google Cloud Translation through the server-side function. Do not translate passwords, private identity data, or confidential records. The AI assistant is sent aggregate meal/bazar totals rather than resident names or full individual ledgers. Review the provider terms and configure your own API account before enabling either function.
+
+### Operational boundaries
+
+- Due reminder records are shown in the resident's HMS Pro account. Automated in-app notifications require deploying and scheduling `daily-reminders`; email, SMS, WhatsApp and native push delivery are not included.
+- QR scanning requires HTTPS, a camera permission, and browser support for `BarcodeDetector`; a USB QR scanner or pasted scanner output is the fallback. Only owner/manager/accountant roles can record attendance scans. QR tokens can be revoked by generating a replacement and expire after one year.
+- The meal predictor is a simple historical average, not a trained forecasting model. Accuracy depends on complete and consistent attendance and bazar records.
+- Bazar intelligence compares recorded unit prices; it is not connected to external shops or live market feeds.
+- Marketplace is a hostel-only listing board. It does not handle payment, shipping, escrow or buyer protection.
+- Resident Wallet and Emergency Fund are bookkeeping ledgers only; they do not hold, transfer or process money.
+- Multi-hostel switching works for hostels in which the signed-in account has an active membership. Each workspace is isolated through Supabase RLS.
+- The language selector translates shared navigation and Smart Tools labels. The translator handles free text through the configured Google Cloud Translation API; complete localization of every legacy form and report label remains a separate localization pass.
+
+### Build verification
+
+Run `npm ci` followed by `npm run build` in the project root. The React/TypeScript application passed `tsc -b` during preparation. A full Vite bundle could not be verified in this environment because the locally available dependency folder lacked the Linux Rollup optional binary. Re-run the build in your Cloudflare build environment before deployment.
