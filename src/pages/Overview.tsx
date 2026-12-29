@@ -1,13 +1,50 @@
-import { ArrowUpRight, ArrowDownRight, Users, Wallet, Utensils, BedDouble, Plus, Download, MoreHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, ArrowDownRight, Users, Wallet, Utensils, BedDouble, Plus, MoreHorizontal } from "lucide-react";
+import { supabase } from "../lib/supabase";
+import { calculateMealRate } from "../lib/meal-calculations";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Bar, BarChart } from "recharts";
 import StatCard from "../components/StatCard";
 import { money } from "../lib/format";
 import type { CSSProperties } from "react";
 import type { Resident, Transaction, Room, MealEntry } from "../types";
 
-type Props = { residents: Resident[]; transactions: Transaction[]; rooms: Room[]; meals: MealEntry[]; onNavigate: (page: "Residents" | "Finance" | "Meals" | "Rooms") => void };
-export default function Overview({ residents, transactions, rooms, meals: mealEntries, onNavigate }: Props) {
-  const monthKey=new Date().toISOString().slice(0,7);
+type Props = { residents: Resident[]; transactions: Transaction[]; rooms: Room[]; meals: MealEntry[]; hostelId: string; refreshSignal?: number; onNavigate: (page: "Residents" | "Finance" | "Meals" | "Rooms") => void };
+const localMonth = () => `${new Date().getFullYear()}-${String(new Date().getMonth()+1).padStart(2,"0")}`;
+const db:any=supabase;
+export default function Overview({ residents, transactions, rooms, meals: mealEntries, hostelId, refreshSignal=0, onNavigate }: Props) {
+  const [mealRate,setMealRate]=useState(0);
+  const [mealRateCount,setMealRateCount]=useState(0);
+  const [mealRateLoading,setMealRateLoading]=useState(true);
+  useEffect(()=>{
+    let active=true;
+    const loadRate=async()=>{
+      if(!supabase||!hostelId){setMealRate(0);setMealRateCount(0);setMealRateLoading(false);return;}
+      setMealRateLoading(true);
+      const month=localMonth();
+      const start=`${month}-01`;
+      const [year,monthNumber]=month.split("-").map(Number);
+      const end=`${month}-${String(new Date(year,monthNumber,0).getDate()).padStart(2,"0")}`;
+      try{
+        const [bazar,personal,guests]=await Promise.all([
+          db.from("daily_bazar").select("amount").eq("hostel_id",hostelId).gte("bazar_date",start).lte("bazar_date",end),
+          db.from("meal_entries").select("resident_id,breakfast,lunch,dinner").eq("hostel_id",hostelId).gte("meal_date",start).lte("meal_date",end),
+          db.from("guest_meals").select("resident_id,quantity").eq("hostel_id",hostelId).gte("meal_date",start).lte("meal_date",end),
+        ]);
+        if(bazar.error)throw bazar.error;
+        if(personal.error)throw personal.error;
+        if(guests.error)throw guests.error;
+        const bazarRows = (bazar.data || []) as Array<{ amount: number | string | null }>;
+        const bazarTotal = bazarRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        const stats = calculateMealRate(bazarTotal, personal.data || [], guests.data || []);
+        if(active){setMealRate(stats.mealRate);setMealRateCount(stats.totalMeals);}
+      }catch{
+        if(active){setMealRate(0);setMealRateCount(0);}
+      }finally{if(active)setMealRateLoading(false);}
+    };
+    void loadRate();
+    return()=>{active=false;};
+  },[hostelId,refreshSignal]);
+  const monthKey=localMonth();
   const monthTransactions=transactions.filter(t=>t.date.startsWith(monthKey));
   const byDate=new Map<string,{day:string;income:number;expense:number}>();
   for(const t of monthTransactions){const day=t.date.slice(8,10);const row=byDate.get(t.date)||{day,income:0,expense:0};if(t.type==='Income')row.income+=t.amount;else row.expense+=t.amount;byDate.set(t.date,row)}
@@ -23,7 +60,7 @@ export default function Overview({ residents, transactions, rooms, meals: mealEn
     <section className="stats-grid">
       <StatCard label="Total residents" value={String(residents.length).padStart(2,"0")} change="Current count" icon={<Users size={19}/>} tone="blue"/>
       <StatCard label="Monthly income" value={money(income)} change="Recorded this month" icon={<Wallet size={19}/>} tone="green"/>
-      <StatCard label="Meal rate" value="—" change="No data yet" positive={false} icon={<Utensils size={19}/>} tone="orange"/>
+      <StatCard label="Meal rate" value={mealRateLoading?"Calculating…":mealRateCount&&mealRate>0?money(mealRate):"—"} change={mealRateCount&&mealRate>0?`Current month · ${mealRateCount} meals counted`:"Add bazar and meal records"} positive={mealRateCount>0&&mealRate>0} icon={<Utensils size={19}/>} tone="orange"/>
       <StatCard label="Room occupancy" value={`${capacity ? Math.round(occupied/capacity*100) : 0}%`} change="Live allocation" icon={<BedDouble size={19}/>} tone="purple"/>
     </section>
     <section className="dashboard-grid">

@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { LayoutDashboard, Users, BedDouble, Utensils, Wallet, Package, Settings, LogOut, Building2, X, UserRound, Boxes, Sparkles, ChevronDown, ShoppingBasket, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Users, BedDouble, Utensils, Wallet, Package, Settings, LogOut, Building2, X, UserRound, Boxes, Sparkles, ShoppingBasket, CreditCard } from 'lucide-react';
 import { useLanguage } from '../i18n/LanguageProvider';
 import type { LucideIcon } from 'lucide-react';
 
@@ -9,6 +8,8 @@ const links:{label:Page;icon:LucideIcon;group:string}[]=[
  {label:'Residents',icon:Users,group:'MANAGEMENT'},
  {label:'Rooms',icon:BedDouble,group:'MANAGEMENT'},
  {label:'Meals',icon:Utensils,group:'MANAGEMENT'},
+ {label:'Bazar Expenses',icon:ShoppingBasket,group:'MANAGEMENT'},
+ {label:'Meal Advances',icon:CreditCard,group:'MANAGEMENT'},
  {label:'Finance',icon:Wallet,group:'MANAGEMENT'},
  {label:'Inventory',icon:Package,group:'MANAGEMENT'},
  {label:'Operations',icon:Boxes,group:'MANAGEMENT'},
@@ -21,9 +22,6 @@ type Props={active:Page;onChange:(page:Page)=>void;mobileOpen:boolean;onClose:()
 
 export default function Sidebar({active,onChange,mobileOpen,onClose,userName,userEmail,initials,onSignOut,hostelName,role,workspaces,activeHostelId,onWorkspaceChange}:Props){
  const {t}=useLanguage();
- const mealActive=['Meals','Bazar Expenses','Meal Advances'].includes(active);
- const [mealExpanded,setMealExpanded]=useState(mealActive);
- useEffect(()=>{if(active==='Bazar Expenses'||active==='Meal Advances')setMealExpanded(true)},[active]);
  const isResident=role==='resident';
  const go=(page:Page)=>{onChange(page);onClose();};
  return <>
@@ -34,16 +32,9 @@ export default function Sidebar({active,onChange,mobileOpen,onClose,userName,use
    {workspaces.length>1&&<div className="workspace-switcher"><select aria-label="Switch hostel workspace" value={activeHostelId} onChange={e=>onWorkspaceChange(e.target.value)}>{workspaces.map(w=><option key={w.hostelId} value={w.hostelId}>{w.hostelName}</option>)}</select></div>}
    {['WORKSPACE','MANAGEMENT','SYSTEM'].map(group=><div className="nav-group" key={group}>
     <p>{t(group==='WORKSPACE'?'common.workspace':group==='MANAGEMENT'?'common.management':'common.system')}</p>
-    {links.filter(l=>l.group===group&&( !isResident || ['Overview','Meals','Operations','Smart Tools','Profile'].includes(l.label))).map(({label,icon:Icon})=>{
-      if(label==='Meals') return <div className="nav-parent-block" key="Meals">
-       <button className={`nav-link ${mealActive?'active':''}`} aria-expanded={mealExpanded} onClick={()=>{setMealExpanded(v=>!v);go('Meals')}}><Icon size={18}/><span>{t('nav.meals')}</span><ChevronDown className={`nav-chevron ${mealExpanded?'expanded':''}`} size={15}/></button>
-       {mealExpanded&&<div className="nav-submenu">
-        <button className={`nav-sub-link ${active==='Bazar Expenses'?'active':''}`} onClick={()=>go('Bazar Expenses')}><ShoppingBasket size={15}/><span>{t('nav.bazarExpenses')}</span></button>
-        <button className={`nav-sub-link ${active==='Meal Advances'?'active':''}`} onClick={()=>go('Meal Advances')}><CreditCard size={15}/><span>{t('nav.mealAdvances')}</span></button>
-       </div>}
-      </div>;
-      return <button key={label} className={`nav-link ${active===label?'active':''}`} onClick={()=>go(label)}><Icon size={18}/><span>{t(`nav.${label==='Smart Tools'?'smart':label.toLowerCase()}`)}</span>{label==='Inventory'&&<em className="nav-soon">NEW</em>}</button>
-    })}
+    {links.filter(l=>l.group===group&&(!isResident || ['Overview','Meals','Bazar Expenses','Meal Advances','Operations','Smart Tools','Profile'].includes(l.label))).map(({label,icon:Icon})=>
+      <button key={label} className={`nav-link ${active===label?'active':''}`} onClick={()=>go(label)}><Icon size={18}/><span>{t(`nav.${label==='Smart Tools'?'smart':label==='Bazar Expenses'?'bazarExpenses':label==='Meal Advances'?'mealAdvances':label.toLowerCase()}`)}</span>{label==='Inventory'&&<em className="nav-soon">NEW</em>}</button>
+    )}
    </div>)}
    <div className="sidebar-bottom"><div className="help-card"><div className="help-icon">✦</div><strong>Need a hand?</strong><p>Manage your hostel with less manual work.</p><button onClick={()=>go('Settings')}>Workspace settings ↗</button></div><button className="nav-link logout" onClick={()=>{void onSignOut().catch(e=>alert(e.message));}}><LogOut size={18}/><span>Sign out</span></button><button className="profile-row profile-button" onClick={()=>go('Profile')}><div className="avatar">{initials}</div><div className="profile-details"><strong>{userName}</strong><small title={userEmail}>{userEmail}</small></div></button></div>
   </aside>

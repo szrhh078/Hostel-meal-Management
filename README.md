@@ -171,3 +171,7 @@ The translator sends the entered text to Google Cloud Translation through the se
 ### Build verification
 
 Run `npm ci` followed by `npm run build` in the project root. The React/TypeScript application passed `tsc -b` during preparation. A full Vite bundle could not be verified in this environment because the locally available dependency folder lacked the Linux Rollup optional binary. Re-run the build in your Cloudflare build environment before deployment.
+
+## Daily meal bulk selection
+
+The Daily Meal Register includes separate **Select all / Clear all** controls above Lunch and Dinner. Selecting one meal for everyone does not change Breakfast or the other meal column. Individual meal choices remain available for each resident. The bulk save uses the existing `meal_entries` table; no SQL migration is required. See `docs/DAILY_MEAL_SELECTION.md`.

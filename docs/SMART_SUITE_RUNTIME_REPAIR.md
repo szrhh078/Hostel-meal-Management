@@ -25,7 +25,7 @@ Joining through a valid code creates an active membership and links an existing 
 
 ## Meals shortcuts
 
-Bazar Expenses and Meal Advances are nested under Meals in the sidebar and are also exposed as quick actions at the top of the Meals screen. The dedicated pages include a Back to meals control. Residents can view their own advance history; finance roles can record advances.
+Meals, Bazar Expenses, and Meal Advances are separate top-level navigation pages. Bazar Expenses and Meal Advances do not appear as tabs inside Operations. The Daily Meals register remains its own page. Residents can view their own advance history; finance roles can record advances.
 
 ## Smart Tools notes
 
